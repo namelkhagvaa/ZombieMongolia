@@ -23,7 +23,7 @@ workflows:
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 > configure.log 2>&1 || status=1
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 > configure.log 2>&1 || status=1
           if [ $status -eq 0 ]; then
             cmake --build build-ios --config Release --target ZombieMongolia -- \
               -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || status=1
@@ -71,7 +71,7 @@ workflows:
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
             -DCMAKE_XCODE_GENERATE_SCHEME=ON \
             -DZM_IOS_BUILD_NUMBER=$BUILD_NUMBER
       - name: Signing

@@ -163,7 +163,7 @@ elseif(IOS)
         MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
         MACOSX_BUNDLE_BUNDLE_VERSION "${ZM_IOS_BUILD_NUMBER}"
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${ZM_IOS_BUNDLE_ID}"
-        XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "14.0"
+        XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0" # (Xcode 27: 15.0-аас доош дэмжихгүй)
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
         # Зөвхөн iPhone/iPad: xcodebuild "My Mac (Designed for iPad)" очих газрыг сонгож macOS-оор archive хийхгүй
         XCODE_ATTRIBUTE_SDKROOT "iphoneos"

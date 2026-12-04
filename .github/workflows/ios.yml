@@ -22,7 +22,7 @@ jobs:
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 2>&1 | tee configure.log
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 2>&1 | tee configure.log
 
       - name: Build
         run: |
