@@ -8,6 +8,36 @@
 
 #include <dispatch/dispatch.h>
 
+#include <GLES3/gl3.h>
+#include "SDL.h"
+#include "SDL_syswm.h"
+
+// raylib (rlgl.h, ios/IosLibraries.cmake) render texture-ээс буцахдаа 0-ийн оронд үүнийг холбоно
+extern "C"
+{
+    unsigned int zmDefaultFramebuffer = 0;
+}
+
+void IosUseWindowFramebuffer(void* window)
+{
+    // SDL цонхны view-ийн framebuffer-ийг (UIKit) өгдөг; эс бөгөөс одоо холбогдсон нь (SDL контекст үүсгэхдээ холбоно)
+    GLint bound = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound);
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (window && SDL_GetWindowWMInfo((SDL_Window*)window, &info) && info.subsystem == SDL_SYSWM_UIKIT &&
+        info.info.uikit.framebuffer != 0)
+    {
+        zmDefaultFramebuffer = info.info.uikit.framebuffer;
+    }
+    else
+    {
+        zmDefaultFramebuffer = (unsigned int)bound;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, zmDefaultFramebuffer);
+    NSLog(@"ZombieMongolia: window framebuffer %u (bound %d)", zmDefaultFramebuffer, bound);
+}
+
 std::string IosDataPath()
 {
     // Апп-ын Documents хавтас: апп устгах хүртэл хадгалагдана, iCloud-ийн нөөцөд орно (хадгалалт, данс)

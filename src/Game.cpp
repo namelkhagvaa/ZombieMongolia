@@ -151,6 +151,9 @@ GameWindow::GameWindow(const GameConfig& config, const LaunchOptions& options)
 
 #if defined(__ANDROID__) || defined(ZM_IOS)
     InitWindow(0, 0, "Zombie Mongolia"); // утасны бүтэн дэлгэц
+#if defined(ZM_IOS)
+    IosUseWindowFramebuffer(GetWindowHandle()); // render texture-ийн дараа дэлгэц рүү (ViewInit-ээс өмнө)
+#endif
     InSetTouchMode(true);
     ViewInit(720, true); // (4:3, 16:10 таблет: letterbox)
 #else

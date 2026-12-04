@@ -25,6 +25,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(raylib)
 
+# SDL-ийн iOS цонх (UIKit) өөрийн framebuffer-т зурдаг: дугаар нь 0 биш. raylib render texture-ээс (EndTextureMode)
+# буцахдаа 0-ийг холбодог тул тоглоомын бүх зураг (дотоод 720p зураг, сүүдэр, бүдэгрүүлэлт) дэлгэцэнд гардаггүй, апп
+# хоосон дэлгэцтэй нээгддэг байсан (App Store-ийн шалгалт). 0-ийн оронд цонхны framebuffer-ийг холбоно:
+# zmDefaultFramebuffer-ийг src/PlatformIos.mm InitWindow-ийн дараа SDL-ээс авч тохируулна.
+set(RLGL_IOS_HEADER ${raylib_SOURCE_DIR}/src/rlgl.h)
+file(READ ${RLGL_IOS_HEADER} RLGL_IOS_TEXT)
+if(NOT RLGL_IOS_TEXT MATCHES "zmDefaultFramebuffer")
+    string(REPLACE "glBindFramebuffer(GL_FRAMEBUFFER, 0)" "glBindFramebuffer(GL_FRAMEBUFFER, zmDefaultFramebuffer)"
+           RLGL_IOS_PATCHED "${RLGL_IOS_TEXT}")
+    string(REPLACE "#if defined(RLGL_IMPLEMENTATION)"
+           "#if defined(RLGL_IMPLEMENTATION)\nextern unsigned int zmDefaultFramebuffer; // iOS: SDL-ийн цонхны framebuffer (src/PlatformIos.mm)"
+           RLGL_IOS_PATCHED "${RLGL_IOS_PATCHED}")
+    file(WRITE ${RLGL_IOS_HEADER} "${RLGL_IOS_PATCHED}")
+    message(STATUS "raylib: iOS window framebuffer instead of 0")
+endif()
+
 set(RAYLIB_SRC ${raylib_SOURCE_DIR}/src)
 add_library(raylib STATIC
     ${RAYLIB_SRC}/rcore.c

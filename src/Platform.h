@@ -11,6 +11,8 @@ bool IosHttp(const std::string& method, const std::string& url, const std::strin
              int& status, std::string& response);
 void IosOpenUrl(const std::string& url);
 std::string IosVendorId();
+// InitWindow-ийн дараа: SDL-ийн цонхны framebuffer-ийг (0 биш) raylib-д өгнө (ios/IosLibraries.cmake). window: GetWindowHandle()
+void IosUseWindowFramebuffer(void* window);
 #endif
 
 // Хөтөч (WebAssembly) дээр ажиллахад хэрэгтэй жижиг ялгаанууд.
