@@ -619,6 +619,11 @@ namespace Audio
     void Init()
     {
         if (ready) return;
+        if (std::getenv("ZM_NO_AUDIO")) // туршилт: дууны төхөөрөмжгүй сервер (Codemagic-ийн симулятор CoreAudio дээр гацдаг)
+        {
+            TraceLog(LOG_WARNING, "AUDIO: ZM_NO_AUDIO, sound disabled");
+            return;
+        }
         InitAudioDevice();
         if (!IsAudioDeviceReady())
         {
