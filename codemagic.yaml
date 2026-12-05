@@ -43,10 +43,49 @@ workflows:
           } > errors.txt
           cat errors.txt
           exit $status
+      # iPhone/iPad-гүйгээр шалгах: апп-ыг iPhone ба iPad симулятор дээр ажиллуулж дэлгэцийн зураг + лог авна
+      # (App Store-ийн "хоосон дэлгэц" засагдсан эсэх). Алдаа гарсан ч build-ийг унагаахгүй.
+      - name: Run in simulators
+        script: |
+          mkdir -p sim
+          APP=$(find build-ios -type d -name "*.app" -path "*iphonesimulator*" | head -1)
+          echo "app: $APP"
+          [ -n "$APP" ] || { echo "no .app"; exit 0; }
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          echo "bundle: $BUNDLE"
+          xcrun simctl list devices available > sim/devices.txt
+          pick() {
+            xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          names = [(r, x) for r, xs in d.items() if 'iOS' in r for x in xs if x['name'].startswith(sys.argv[1])]
+          names.sort(key=lambda t: t[0])
+          print(names[-1][1]['udid'] if names else '')
+          " "$1"
+          }
+          for kind in iPhone iPad; do
+            UDID=$(pick $kind)
+            echo "$kind: $UDID"
+            [ -n "$UDID" ] || continue
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=YES xcrun simctl launch --terminate-running-process --stdout="$PWD/sim/$kind-stdout.txt" --stderr="$PWD/sim/$kind-stderr.txt" "$UDID" "$BUNDLE" || true
+            sleep 15
+            xcrun simctl io "$UDID" screenshot "sim/$kind-15s.png" || true
+            sleep 25
+            xcrun simctl io "$UDID" screenshot "sim/$kind-40s.png" || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+          ls -la sim
+          grep -h "ZombieMongolia: window framebuffer" sim/*.txt || true
+          exit 0
     artifacts:
       - errors.txt
       - configure.log
       - build.log
+      - sim/*.png
+      - sim/*.txt
 
   # iPhone-д: гарын үсэгтэй .ipa -> App Store Connect (TestFlight). Гараар л эхлүүлнэ (Start new build).
   # Codemagic-д: Developer Portal integration "ZombieMongolia ASC" (App Store Connect API түлхүүр), Code signing
