@@ -41,6 +41,30 @@ if(NOT RLGL_IOS_TEXT MATCHES "zmDefaultFramebuffer")
     message(STATUS "raylib: iOS window framebuffer instead of 0")
 endif()
 
+# InitWindow(0, 0): SDL iOS-ийн цонхыг бүтэн дэлгэцээр нээдэг ч raylib-ийн SDL платформ хэмжээг 0 x 0 гэж үлдээдэг
+# (Android-ийн платформ шиг дэлгэцийн хэмжээг авдаггүй) -> viewport 0 x 0, дэлгэц хар. GL-ийн бодит хэмжээг авна.
+set(RCORE_SDL_FILE ${raylib_SOURCE_DIR}/src/platforms/rcore_desktop_sdl.c)
+file(READ ${RCORE_SDL_FILE} RCORE_SDL_TEXT)
+if(NOT RCORE_SDL_TEXT MATCHES "zmDrawableSize")
+    set(RCORE_SDL_ANCHOR "        CORE.Window.render.width = CORE.Window.screen.width;")
+    string(FIND "${RCORE_SDL_TEXT}" "${RCORE_SDL_ANCHOR}" RCORE_SDL_AT)
+    if(RCORE_SDL_AT EQUAL -1)
+        message(FATAL_ERROR "raylib: rcore_desktop_sdl.c screen size anchor not found")
+    endif()
+    string(REPLACE "${RCORE_SDL_ANCHOR}"
+           "        if ((CORE.Window.screen.width == 0) || (CORE.Window.screen.height == 0)) // zmDrawableSize (iOS: бүтэн дэлгэц)
+        {
+            int zmW = 0, zmH = 0;
+            SDL_GL_GetDrawableSize(platform.window, &zmW, &zmH);
+            CORE.Window.screen.width = zmW;
+            CORE.Window.screen.height = zmH;
+        }
+${RCORE_SDL_ANCHOR}"
+           RCORE_SDL_TEXT "${RCORE_SDL_TEXT}")
+    file(WRITE ${RCORE_SDL_FILE} "${RCORE_SDL_TEXT}")
+    message(STATUS "raylib: iOS full-screen size from SDL")
+endif()
+
 set(RAYLIB_SRC ${raylib_SOURCE_DIR}/src)
 add_library(raylib STATIC
     ${RAYLIB_SRC}/rcore.c
