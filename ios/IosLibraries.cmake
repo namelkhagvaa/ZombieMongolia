@@ -64,6 +64,26 @@ ${RCORE_SDL_ANCHOR}"
     file(WRITE ${RCORE_SDL_FILE} "${RCORE_SDL_TEXT}")
     message(STATUS "raylib: iOS full-screen size from SDL")
 endif()
+# Оношлогоо: кадр бүрийг дэлгэц рүү илгээхийн өмнө src/PlatformIos.mm-ийн zmBeforeSwap (хэдэн кадрт пиксел, GL, UIKit-ийг логлоно)
+file(READ ${RCORE_SDL_FILE} RCORE_SDL_TEXT)
+if(NOT RCORE_SDL_TEXT MATCHES "zmBeforeSwap")
+    set(RCORE_SWAP_ANCHOR "void SwapScreenBuffer(void)
+{
+    SDL_GL_SwapWindow(platform.window);")
+    string(FIND "${RCORE_SDL_TEXT}" "${RCORE_SWAP_ANCHOR}" RCORE_SWAP_AT)
+    if(RCORE_SWAP_AT EQUAL -1)
+        message(FATAL_ERROR "raylib: rcore_desktop_sdl.c SwapScreenBuffer anchor not found")
+    endif()
+    string(REPLACE "${RCORE_SWAP_ANCHOR}"
+           "extern void zmBeforeSwap(void);
+void SwapScreenBuffer(void)
+{
+    zmBeforeSwap();
+    SDL_GL_SwapWindow(platform.window);"
+           RCORE_SDL_TEXT "${RCORE_SDL_TEXT}")
+    file(WRITE ${RCORE_SDL_FILE} "${RCORE_SDL_TEXT}")
+    message(STATUS "raylib: iOS swap probe")
+endif()
 
 set(RAYLIB_SRC ${raylib_SOURCE_DIR}/src)
 add_library(raylib STATIC

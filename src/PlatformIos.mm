@@ -18,6 +18,68 @@ extern "C"
     unsigned int zmDefaultFramebuffer = 0;
 }
 
+static SDL_Window* zmWindow = nullptr;
+
+static NSString* DescribeView(UIView* view)
+{
+    if (!view) return @"(nil)";
+    return [NSString stringWithFormat:@"%@ frame %@ hidden %d alpha %.2f layer %@ opaque %d", NSStringFromClass(view.class),
+                                      NSStringFromCGRect(view.frame), view.hidden, view.alpha,
+                                      NSStringFromClass(view.layer.class), view.layer.opaque];
+}
+
+// Оношлогоо (хар дэлгэц): дэлгэц рүү илгээхийн өмнө (raylib SwapScreenBuffer, ios/IosLibraries.cmake) хэдэн кадрт
+// цонхны framebuffer-ийн пиксел, GL-ийн төлөв, UIKit-ийн цонх/view-ийг логлоно
+extern "C" void zmBeforeSwap(void)
+{
+    static int frame = 0;
+    ++frame;
+    if (frame != 1 && frame != 30 && frame != 120 && frame != 400 && frame != 1200) return;
+    GLint bound = 0, viewport[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound);
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    GLenum before = glGetError();
+    glBindFramebuffer(GL_FRAMEBUFFER, zmDefaultFramebuffer);
+    GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    GLint rbw = 0, rbh = 0;
+    glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_WIDTH, &rbw);
+    glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_HEIGHT, &rbh);
+    int w = 0, h = 0;
+    if (zmWindow) SDL_GL_GetDrawableSize(zmWindow, &w, &h);
+    NSMutableString* pixels = [NSMutableString string];
+    const float spots[5][2] = {{0.5f, 0.5f}, {0.1f, 0.1f}, {0.9f, 0.1f}, {0.1f, 0.9f}, {0.9f, 0.9f}};
+    for (const auto& s : spots)
+    {
+        unsigned char p[4] = {0, 0, 0, 0};
+        glReadPixels((int)(s[0] * w), (int)(s[1] * h), 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
+        [pixels appendFormat:@" (%d,%d,%d,%d)", p[0], p[1], p[2], p[3]];
+    }
+    GLenum after = glGetError();
+    glBindFramebuffer(GL_FRAMEBUFFER, bound);
+    NSLog(@"ZM probe frame %d: bound %d default %u status 0x%x viewport %d,%d %dx%d drawable %dx%d glErr 0x%x/0x%x "
+          @"pixels%@",
+          frame, bound, zmDefaultFramebuffer, status, viewport[0], viewport[1], viewport[2], viewport[3], w, h, before,
+          after, pixels);
+    if (frame == 1 || frame == 400)
+    {
+        SDL_SysWMinfo info;
+        SDL_VERSION(&info.version);
+        if (zmWindow && SDL_GetWindowWMInfo(zmWindow, &info) && info.subsystem == SDL_SYSWM_UIKIT)
+        {
+            UIWindow* win = info.info.uikit.window;
+            NSLog(@"ZM probe window %@ frame %@ hidden %d key %d level %.0f scene %@ windows %lu",
+                  NSStringFromClass(win.class), NSStringFromCGRect(win.frame), win.hidden, win.isKeyWindow,
+                  win.windowLevel, win.windowScene ? @"yes" : @"no", (unsigned long)UIApplication.sharedApplication.windows.count);
+            NSLog(@"ZM probe root %@ view %@", NSStringFromClass(win.rootViewController.class),
+                  DescribeView(win.rootViewController.view));
+            for (UIView* sub in win.subviews) NSLog(@"ZM probe subview %@", DescribeView(sub));
+            for (UIWindow* other in UIApplication.sharedApplication.windows)
+                NSLog(@"ZM probe app window %@ frame %@ hidden %d key %d", NSStringFromClass(other.class),
+                      NSStringFromCGRect(other.frame), other.hidden, other.isKeyWindow);
+        }
+    }
+}
+
 void IosUseWindowFramebuffer(void* window)
 {
     // SDL цонхны view-ийн framebuffer-ийг (UIKit) өгдөг; эс бөгөөс одоо холбогдсон нь (SDL контекст үүсгэхдээ холбоно)
@@ -34,6 +96,7 @@ void IosUseWindowFramebuffer(void* window)
     {
         zmDefaultFramebuffer = (unsigned int)bound;
     }
+    zmWindow = (SDL_Window*)window;
     glBindFramebuffer(GL_FRAMEBUFFER, zmDefaultFramebuffer);
     NSLog(@"ZombieMongolia: window framebuffer %u (bound %d)", zmDefaultFramebuffer, bound);
 }

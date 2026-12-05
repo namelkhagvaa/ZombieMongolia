@@ -78,7 +78,7 @@ workflows:
             xcrun simctl shutdown "$UDID" || true
           done
           ls -la sim
-          grep -h "ZombieMongolia: window framebuffer" sim/*.txt || true
+          grep -hE "ZombieMongolia: window framebuffer|ZM probe" sim/*.txt || true
           exit 0
     artifacts:
       - errors.txt
