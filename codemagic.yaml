@@ -12,7 +12,7 @@ workflows:
         - pattern: ios
           include: true
     environment:
-      xcode: latest
+      xcode: 26.6 # Xcode 27 SDK: UIScene lifecycle заавал, SDL2 дэмждэггүй -> апп нээгдэхгүй (SDL3 руу шилжих хүртэл)
     scripts:
       - name: Build
         script: |
@@ -97,7 +97,7 @@ workflows:
     integrations:
       app_store_connect: ZombieMongolia ASC
     environment:
-      xcode: latest
+      xcode: 26.6 # Xcode 27 SDK: UIScene lifecycle заавал, SDL2 дэмждэггүй -> апп нээгдэхгүй (SDL3 руу шилжих хүртэл)
       ios_signing:
         distribution_type: app_store
         bundle_identifier: mn.zombiemongolia.game
