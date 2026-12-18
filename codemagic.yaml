@@ -70,7 +70,7 @@ workflows:
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b || true
             xcrun simctl install "$UDID" "$APP" || continue
-            SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=YES SIMCTL_CHILD_ZM_NO_AUDIO=1 xcrun simctl launch --terminate-running-process --stdout="$PWD/sim/$kind-stdout.txt" --stderr="$PWD/sim/$kind-stderr.txt" "$UDID" "$BUNDLE" || true
+            SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=YES SIMCTL_CHILD_ZM_NO_AUDIO=1 SIMCTL_CHILD_ZM_PROBE=1 xcrun simctl launch --terminate-running-process --stdout="$PWD/sim/$kind-stdout.txt" --stderr="$PWD/sim/$kind-stderr.txt" "$UDID" "$BUNDLE" || true
             for t in 5 10 20 40; do
               sleep 5; [ $t -ge 20 ] && sleep 5; [ $t -ge 40 ] && sleep 10
               xcrun simctl io "$UDID" screenshot "sim/$kind-${t}s.png" || true

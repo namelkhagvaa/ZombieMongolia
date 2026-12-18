@@ -64,7 +64,8 @@ ${RCORE_SDL_ANCHOR}"
     file(WRITE ${RCORE_SDL_FILE} "${RCORE_SDL_TEXT}")
     message(STATUS "raylib: iOS full-screen size from SDL")
 endif()
-# Оношлогоо: кадр бүрийг дэлгэц рүү илгээхийн өмнө src/PlatformIos.mm-ийн zmBeforeSwap (хэдэн кадрт пиксел, GL, UIKit-ийг логлоно)
+# Кадр бүрийг дэлгэц рүү илгээхийн өмнө src/PlatformIos.mm-ийн zmBeforeSwap: SDL-ийн renderbuffer-ийг буцааж холбоно
+# (raylib 0 болгож үлдээдэг; эс бөгөөс дэлгэц хар)
 file(READ ${RCORE_SDL_FILE} RCORE_SDL_TEXT)
 if(NOT RCORE_SDL_TEXT MATCHES "zmBeforeSwap")
     set(RCORE_SWAP_ANCHOR "void SwapScreenBuffer(void)
@@ -82,7 +83,7 @@ void SwapScreenBuffer(void)
     SDL_GL_SwapWindow(platform.window);"
            RCORE_SDL_TEXT "${RCORE_SDL_TEXT}")
     file(WRITE ${RCORE_SDL_FILE} "${RCORE_SDL_TEXT}")
-    message(STATUS "raylib: iOS swap probe")
+    message(STATUS "raylib: iOS renderbuffer rebound before swap")
 endif()
 
 set(RAYLIB_SRC ${raylib_SOURCE_DIR}/src)

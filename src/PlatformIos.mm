@@ -7,6 +7,7 @@
 #import <UIKit/UIKit.h>
 
 #include <dispatch/dispatch.h>
+#include <stdlib.h>
 
 #include <GLES3/gl3.h>
 #include "SDL.h"
@@ -19,6 +20,7 @@ extern "C"
 }
 
 static SDL_Window* zmWindow = nullptr;
+static GLuint zmColorbuffer = 0; // SDL-ийн цонхны renderbuffer: дэлгэц рүү илгээхэд заавал холбоотой байна
 
 static NSString* DescribeView(UIView* view)
 {
@@ -28,10 +30,20 @@ static NSString* DescribeView(UIView* view)
                                       NSStringFromClass(view.layer.class), view.layer.opaque];
 }
 
-// Оношлогоо (хар дэлгэц): дэлгэц рүү илгээхийн өмнө (raylib SwapScreenBuffer, ios/IosLibraries.cmake) хэдэн кадрт
-// цонхны framebuffer-ийн пиксел, GL-ийн төлөв, UIKit-ийн цонх/view-ийг логлоно
+// Дэлгэц рүү илгээхийн өмнө (raylib SwapScreenBuffer, ios/IosLibraries.cmake). SDL-ийн presentRenderbuffer нь ЯГ ОДОО
+// холбогдсон renderbuffer-ийг гаргадаг (SDL_syswm.h: "must be bound when SDL_GL_SwapWindow is called"), харин raylib
+// LoadRenderTexture бүрд 0-ийг холбож үлдээдэг -> GL_INVALID_OPERATION, дэлгэц хар. Тиймээс кадр бүр буцааж холбоно.
 extern "C" void zmBeforeSwap(void)
 {
+    if (!zmWindow) return;
+    GLint previous = 0;
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &previous);
+    glBindFramebuffer(GL_FRAMEBUFFER, zmDefaultFramebuffer);
+    glBindRenderbuffer(GL_RENDERBUFFER, zmColorbuffer);
+
+    // Оношлогоо (зөвхөн ZM_PROBE үед, симуляторын шалгалт): хэдэн кадрт пиксел, GL-ийн төлөв, UIKit-ийг логлоно
+    static const bool probe = getenv("ZM_PROBE") != nullptr;
+    if (!probe) return;
     static int frame = 0;
     ++frame;
     if (frame != 1 && frame != 30 && frame != 120 && frame != 400 && frame != 1200) return;
@@ -57,9 +69,9 @@ extern "C" void zmBeforeSwap(void)
     GLenum after = glGetError();
     glBindFramebuffer(GL_FRAMEBUFFER, bound);
     NSLog(@"ZM probe frame %d: bound %d default %u status 0x%x viewport %d,%d %dx%d drawable %dx%d glErr 0x%x/0x%x "
-          @"pixels%@",
+          @"renderbuffer %d -> %u (%dx%d) pixels%@",
           frame, bound, zmDefaultFramebuffer, status, viewport[0], viewport[1], viewport[2], viewport[3], w, h, before,
-          after, pixels);
+          after, previous, zmColorbuffer, rbw, rbh, pixels);
     if (frame == 1 || frame == 400)
     {
         SDL_SysWMinfo info;
@@ -91,14 +103,18 @@ void IosUseWindowFramebuffer(void* window)
         info.info.uikit.framebuffer != 0)
     {
         zmDefaultFramebuffer = info.info.uikit.framebuffer;
+        zmColorbuffer = info.info.uikit.colorbuffer;
     }
     else
     {
         zmDefaultFramebuffer = (unsigned int)bound;
+        GLint color = 0;
+        glGetIntegerv(GL_RENDERBUFFER_BINDING, &color); // InitWindow-ийн дараа SDL-ийнх холбоотой хэвээр
+        zmColorbuffer = (GLuint)color;
     }
     zmWindow = (SDL_Window*)window;
     glBindFramebuffer(GL_FRAMEBUFFER, zmDefaultFramebuffer);
-    NSLog(@"ZombieMongolia: window framebuffer %u (bound %d)", zmDefaultFramebuffer, bound);
+    NSLog(@"ZombieMongolia: window framebuffer %u (bound %d), renderbuffer %u", zmDefaultFramebuffer, bound, zmColorbuffer);
 }
 
 std::string IosDataPath()
